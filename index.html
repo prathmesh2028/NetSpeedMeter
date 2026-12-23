@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta
+    name="description"
+    content="NetSpeedMeter — Measure. Monitor. Master Your Network. Real-time internet speed testing and network monitoring dashboard."
+  />
+  <title>NetSpeedMeter — Measure. Monitor. Master Your Network.</title>
+
+  <!-- Modern SaaS typography with reliable system fallbacks -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap"
+    rel="stylesheet"
+  />
+
+  <link rel="stylesheet" href="style.css" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js" defer></script>
+  <script src="script.js" defer></script>
+</head>
+<body>
+  <!-- Ambient gradient orbs for deep SaaS glassmorphism depth -->
+  <div class="ambient-bg" aria-hidden="true">
+    <div class="orb orb-blue"></div>
+    <div class="orb orb-purple"></div>
+    <div class="orb orb-green"></div>
+  </div>
+
+  <!-- Toast notifications container -->
+  <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+  <!-- ======================== HEADER / NAVIGATION ======================== -->
+  <header class="site-header">
+    <div class="container header-inner">
+      <a href="#speedometer-section" class="brand">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z" />
+          </svg>
+        </span>
+        <div class="brand-text">
+          <span class="brand-name">NetSpeedMeter</span>
+          <span class="brand-tagline">Measure. Monitor. Master Your Network.</span>
+        </div>
+      </a>
+
+      <nav id="main-nav" class="main-nav" aria-label="Primary Navigation">
+        <a href="#speedometer-section">Speed Test</a>
+        <a href="#stats-section">Statistics</a>
+        <a href="#graph-section">Live Graph</a>
+        <a href="#network-info-section">Network Info</a>
+        <a href="#history-section">History</a>
+      </nav>
+
+      <div class="header-actions">
+        <span id="connection-pill" class="status-pill">
+          <span class="status-dot" aria-hidden="true"></span>
+          <span class="status-text">Checking...</span>
+        </span>
+
+        <button
+          id="theme-toggle-btn"
+          class="btn btn-ghost icon-btn"
+          type="button"
+          aria-label="Toggle dark or light theme"
+          title="Switch Dark / Light theme"
+        >
+          <span id="theme-icon" aria-hidden="true">☀️</span>
+          <span id="theme-label">Light</span>
+        </button>
+
+        <button
+          id="mobile-nav-toggle"
+          class="btn btn-ghost mobile-menu-btn"
+          type="button"
+          aria-label="Open navigation menu"
+          aria-expanded="false"
+          aria-controls="main-nav"
+        >
+          ☰
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ======================== MAIN DASHBOARD ======================== -->
+  <main class="container dashboard-main">
+    <!-- Hero / Section A: Main Speedometer & Controls -->
+    <section
+      id="speedometer-section"
+      class="card hero-card"
+      data-state="idle"
+      aria-labelledby="speedometer-heading"
+    >
+      <div class="hero-header">
+        <div>
+          <span class="eyebrow">Real-Time Diagnostics</span>
+          <h1 id="speedometer-heading" class="hero-title">Internet Speed Meter</h1>
+        </div>
+        <div class="state-badge" id="test-state-badge">
+          <span class="state-spinner" aria-hidden="true"></span>
+          <span id="test-state-label">Idle — Ready to measure</span>
+        </div>
+      </div>
+
+      <!-- Circular Animated SVG Speedometer -->
+      <div class="gauge-stage">
+        <div class="gauge-wrapper">
+          <svg
+            class="gauge-svg"
+            viewBox="0 0 340 270"
+            role="img"
+            aria-label="Circular speedometer gauge (0 to 200 Mbps)"
+          >
+            <defs>
+              <linearGradient id="gauge-gradient" x1="0%" y1="100%" x2="100%" y2="0%">
+                <stop offset="0%" stop-color="#38bdf8" />
+                <stop offset="55%" stop-color="#00ff9d" />
+                <stop offset="100%" stop-color="#a855f7" />
+              </linearGradient>
+              <filter id="neon-glow" x="-20%" y="-20%" width="140%" height="140%">
+                <feGaussianBlur stdDeviation="4" result="blur" />
+                <feMerge>
+                  <feMergeNode in="blur" />
+                  <feMergeNode in="SourceGraphic" />
+                </feMerge>
+              </filter>
+            </defs>
+
+            <!-- Background Track Arc (cx=170, cy=160, r=112, 240° sweep) -->
+            <path
+              id="gauge-track-arc"
+              class="gauge-track"
+              d="M 73.01 216 A 112 112 0 1 1 266.99 216"
+              fill="none"
+              stroke-width="14"
+              stroke-linecap="round"
+            />
+
+            <!-- Active Progress Arc -->
+            <path
+              id="gauge-progress-arc"
+              class="gauge-progress"
+              d="M 73.01 216 A 112 112 0 1 1 266.99 216"
+              fill="none"
+              stroke="url(#gauge-gradient)"
+              stroke-width="14"
+              stroke-linecap="round"
+              filter="url(#neon-glow)"
+            />
+
+            <!-- Precision Polar Tick Marks & 0-500 Labels (rendered by script.js) -->
+            <g id="gauge-ticks" class="gauge-ticks"></g>
+            <g id="gauge-labels" class="gauge-labels"></g>
+
+            <!-- Animated Needle Group centered cleanly at (170, 160) -->
+            <g transform="translate(170, 160)">
+              <g id="gauge-needle" class="gauge-needle" style="transform: rotate(-120deg);">
+                <polygon points="-3.5,0 0,-96 3.5,0" class="needle-blade" />
+              </g>
+              <circle cx="0" cy="0" r="9" class="needle-hub" />
+              <circle cx="0" cy="0" r="3.5" class="needle-pin" />
+            </g>
+          </svg>
+
+          <!-- Center Digital Readout -->
+          <div class="gauge-readout">
+            <span id="active-phase-label" class="phase-tag">READY</span>
+            <div id="live-speed-value" class="live-speed">0.00</div>
+            <div class="speed-unit">Mbps</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Progress Bar -->
+      <div class="progress-section">
+        <div class="progress-meta">
+          <span id="progress-step-text" class="muted">Press Start Speed Test to begin</span>
+          <span id="progress-percent-text" class="mono muted">0%</span>
+        </div>
+        <div class="progress-wrapper" aria-label="Test progress">
+          <div id="test-progress-bar" class="progress-bar" style="width: 0%"></div>
+        </div>
+        <p id="server-endpoint-label" class="server-note muted">
+          Measurement Server: Cloudflare Edge (HTTPS / CORS)
+        </p>
+      </div>
+
+      <!-- Primary Test Controls -->
+      <div class="controls-row">
+        <button id="start-test-btn" class="btn btn-primary" type="button">
+          <span aria-hidden="true">▶</span> Start Speed Test
+        </button>
+        <button id="stop-test-btn" class="btn btn-danger" type="button" disabled>
+          <span aria-hidden="true">■</span> Stop Test
+        </button>
+        <button id="reset-test-btn" class="btn btn-secondary" type="button">
+          <span aria-hidden="true">↺</span> Reset
+        </button>
+      </div>
+
+      <!-- Error Notification Banner -->
+      <div id="error-banner" class="error-banner" hidden role="alert"></div>
+    </section>
+
+    <!-- Section B: Network Statistics -->
+    <section id="stats-section" class="card" aria-labelledby="stats-heading">
+      <div class="section-header-row">
+        <div>
+          <h2 id="stats-heading">Network Statistics</h2>
+          <p class="muted">Core throughput, latency, stability, and connection quality metrics.</p>
+        </div>
+        <span id="stability-badge" class="pill-badge">Stability: --</span>
+      </div>
+
+      <div class="stats-grid">
+        <article class="stat-box accent-download">
+          <div class="stat-top">
+            <h3>Download</h3>
+            <span class="stat-icon" aria-hidden="true">↓</span>
+          </div>
+          <p id="stat-download" class="stat-value mono">-- Mbps</p>
+        </article>
+
+        <article class="stat-box accent-upload">
+          <div class="stat-top">
+            <h3>Upload</h3>
+            <span class="stat-icon" aria-hidden="true">↑</span>
+          </div>
+          <p id="stat-upload" class="stat-value mono">-- Mbps</p>
+        </article>
+
+        <article class="stat-box accent-ping">
+          <div class="stat-top">
+            <h3>Ping</h3>
+            <span class="stat-icon" aria-hidden="true">◉</span>
+          </div>
+          <p id="stat-ping" class="stat-value mono">-- ms</p>
+        </article>
+
+        <article class="stat-box accent-jitter">
+          <div class="stat-top">
+            <h3>Jitter</h3>
+            <span class="stat-icon" aria-hidden="true">≈</span>
+          </div>
+          <p id="stat-jitter" class="stat-value mono">-- ms</p>
+        </article>
+
+        <article class="stat-box" title="Browser HTTP/TCP requests automatically retransmit lost packets, so true packet loss cannot be measured without a UDP/WebRTC server.">
+          <div class="stat-top">
+            <h3>Packet Loss</h3>
+            <span class="stat-icon" aria-hidden="true">!</span>
+          </div>
+          <p id="stat-packet-loss" class="stat-value stat-note">Unavailable (HTTP)</p>
+        </article>
+
+        <article class="stat-box accent-quality">
+          <div class="stat-top">
+            <h3>Connection Quality</h3>
+            <span class="stat-icon" aria-hidden="true">★</span>
+          </div>
+          <p id="stat-quality" class="stat-value">--</p>
+        </article>
+      </div>
+
+      <!-- Download vs Upload Visual Comparison -->
+      <div class="comparison-card">
+        <div class="comparison-header">
+          <span>Download vs. Upload Balance</span>
+          <span id="comparison-ratio" class="mono muted">--</span>
+        </div>
+        <div class="comparison-bars">
+          <div class="comp-row">
+            <span class="comp-label">DL</span>
+            <div class="comp-track">
+              <div id="comparison-bar-dl" class="comp-fill comp-dl" style="width: 0%"></div>
+            </div>
+            <span id="comparison-val-dl" class="comp-val mono">--</span>
+          </div>
+          <div class="comp-row">
+            <span class="comp-label">UL</span>
+            <div class="comp-track">
+              <div id="comparison-bar-ul" class="comp-fill comp-ul" style="width: 0%"></div>
+            </div>
+            <span id="comparison-val-ul" class="comp-val mono">--</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Two-Column Grid for Live Graph & Network Info on Desktop -->
+    <div class="analytics-grid">
+      <!-- Section C: Live Network Graph -->
+      <section id="graph-section" class="card" aria-labelledby="graph-heading">
+        <div class="section-header-row">
+          <div>
+            <h2 id="graph-heading">Live Network Graph</h2>
+            <p class="muted">Real-time download speed, upload speed, and latency fluctuations.</p>
+          </div>
+        </div>
+        <div class="chart-container">
+          <canvas id="network-chart" aria-label="Live network speed and latency chart"></canvas>
+          <p id="chart-empty-hint" class="chart-hint muted">
+            Start a speed test to stream real-time throughput and latency data.
+          </p>
+        </div>
+      </section>
+
+      <!-- Section D: Network Information -->
+      <section id="network-info-section" class="card" aria-labelledby="network-info-heading">
+        <div class="section-header-row">
+          <div>
+            <h2 id="network-info-heading">Network Information</h2>
+            <p class="muted">Detected network and browser environment details.</p>
+          </div>
+        </div>
+        <dl class="info-list">
+          <div class="info-item">
+            <dt>Public IP Address</dt>
+            <dd id="info-ip" class="mono">--</dd>
+          </div>
+          <div class="info-item">
+            <dt>Internet Service Provider</dt>
+            <dd id="info-isp">--</dd>
+          </div>
+          <div class="info-item">
+            <dt>Approximate Location</dt>
+            <dd id="info-location">--</dd>
+          </div>
+          <div class="info-item">
+            <dt>Browser</dt>
+            <dd id="info-browser">--</dd>
+          </div>
+          <div class="info-item">
+            <dt>Connection Type</dt>
+            <dd id="info-connection-type">--</dd>
+          </div>
+          <div class="info-item">
+            <dt>Network Status</dt>
+            <dd id="info-network-status">--</dd>
+          </div>
+        </dl>
+      </section>
+    </div>
+
+    <!-- Section E: Test History & Export Actions -->
+    <section id="history-section" class="card" aria-labelledby="history-heading">
+      <div class="section-header-row">
+        <div>
+          <h2 id="history-heading">Test History</h2>
+          <p class="muted">Saved locally in your browser via LocalStorage.</p>
+        </div>
+        <div class="history-actions">
+          <button id="copy-results-btn" class="btn btn-secondary btn-sm" type="button">Copy Results</button>
+          <button id="download-report-btn" class="btn btn-secondary btn-sm" type="button">Download Report</button>
+          <button id="export-csv-btn" class="btn btn-secondary btn-sm" type="button">Export CSV</button>
+          <button id="clear-history-btn" class="btn btn-danger-outline btn-sm" type="button">Clear History</button>
+        </div>
+      </div>
+
+      <p id="history-empty-state" class="empty-state">
+        No saved tests yet. Run a speed test to record your first measurement.
+      </p>
+
+      <div class="table-wrapper">
+        <table id="history-table" hidden>
+          <thead>
+            <tr>
+              <th>Date &amp; Time</th>
+              <th>Download (Mbps)</th>
+              <th>Upload (Mbps)</th>
+              <th>Ping (ms)</th>
+              <th>Jitter (ms)</th>
+              <th>Quality</th>
+            </tr>
+          </thead>
+          <tbody id="history-tbody"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <!-- ======================== FOOTER ======================== -->
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <p><strong>NetSpeedMeter</strong> — Measure. Monitor. Master Your Network.</p>
+      <p class="muted">
+        Note: Browser-based tests measure real HTTP/fetch network performance from your browser,
+        which may differ from dedicated hardware testing equipment.
+      </p>
+    </div>
+  </footer>
+</body>
+</html>
