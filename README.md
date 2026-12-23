@@ -11,7 +11,7 @@ NetSpeedMeter is a modern, browser-based internet speed test and network monitor
 ```text
 NetSpeedMeter/
   index.html   # Semantic dashboard layout & circular SVG speedometer
-  style.css    # Glassmorphism dark/light theme, animations, responsive layout
+  style.css    # Midnight Signal theme, design tokens, and responsive layout
   script.js    # Real HTTP speed-test engine, Chart.js live graph & LocalStorage history
   README.md    # Documentation, local setup & free deployment guide
 ```
@@ -20,7 +20,7 @@ NetSpeedMeter/
 
 ## Features
 
-- **Animated Circular Speedometer:** Real-time needle rotation, gradient arc progress, live Mbps counter, and clear visual states (`idle`, `testing`, `completed`, `error`).
+- **Animated Circular Speedometer:** Real-time needle rotation (`0–200 Mbps`), phase-coded arc progress, live Mbps counter, and clear visual states (`idle`, `testing`, `completed`, `error`).
 - **Genuine Speed Test Engine:**
   - **Ping & Jitter:** Repeated uncached HTTPS probes timed with `performance.now()` (with an initial warmup probe).
   - **Download Speed:** Progressive chunk streaming using the Fetch API `ReadableStream`.
@@ -30,7 +30,7 @@ NetSpeedMeter/
 - **Network Information:** Public IP, ISP, approximate location (via public CORS APIs), browser name, connection type (`navigator.connection` where supported), and online/offline status.
 - **Analytics & Quality Evaluation:** Automatic Connection Quality grade, Network Stability indicator, and Download vs. Upload comparison bar.
 - **History & Exports:** Automatic `LocalStorage` test history, CSV export, clipboard summary copy, downloadable `.txt` diagnostic report, and clear history control.
-- **Theme & Responsiveness:** Persistent Dark/Light mode toggle and mobile-friendly navigation.
+- **Midnight Signal Visual System & Responsiveness:** Fixed technical Midnight Signal color palette, Lucide SVG iconography, and responsive layouts across phones, tablets, and laptops.
 
 ---
 

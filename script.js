@@ -18,7 +18,8 @@ document.addEventListener("DOMContentLoaded", () => {
   // ---------------- DOM ELEMENTS ----------------
   const rootEl = document.documentElement;
   const themeToggleBtn = document.getElementById("theme-toggle-btn");
-  const themeIcon = document.getElementById("theme-icon");
+  const themeIconSun = document.getElementById("theme-icon-sun");
+  const themeIconMoon = document.getElementById("theme-icon-moon");
   const themeLabel = document.getElementById("theme-label");
 
   const mobileNavToggle = document.getElementById("mobile-nav-toggle");
@@ -108,19 +109,21 @@ document.addEventListener("DOMContentLoaded", () => {
     errorBanner.hidden = true;
   }
 
-  // ---------------- THEME SWITCHER ----------------
+  // ---------------- THEME SWITCHER (MIDNIGHT SIGNAL DEFAULT) ----------------
   const THEME_STORAGE_KEY = "netspeedmeter_theme";
 
   function applyTheme(theme) {
     const safeTheme = theme === "light" ? "light" : "dark";
     rootEl.setAttribute("data-theme", safeTheme);
 
-    if (themeIcon && themeLabel) {
+    if (themeIconSun && themeIconMoon && themeLabel) {
       if (safeTheme === "dark") {
-        themeIcon.textContent = "☀️";
+        themeIconSun.hidden = false;
+        themeIconMoon.hidden = true;
         themeLabel.textContent = "Light";
       } else {
-        themeIcon.textContent = "🌙";
+        themeIconSun.hidden = true;
+        themeIconMoon.hidden = false;
         themeLabel.textContent = "Dark";
       }
     }
@@ -233,7 +236,10 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   function setTestState(state, labelText, phaseText = "READY") {
-    if (heroCard) heroCard.setAttribute("data-state", state);
+    if (heroCard) {
+      heroCard.setAttribute("data-state", state);
+      heroCard.setAttribute("data-phase", phaseText);
+    }
     if (stateLabel) stateLabel.textContent = labelText;
     if (activePhaseLabel) activePhaseLabel.textContent = phaseText;
   }
@@ -788,16 +794,53 @@ document.addEventListener("DOMContentLoaded", () => {
   let chartStartTimestamp = null;
 
   function getChartThemeColors() {
-    const isLight = rootEl.getAttribute("data-theme") === "light";
+    const styles = getComputedStyle(rootEl);
+    const token = (name) => styles.getPropertyValue(name).trim();
     return {
-      text: isLight ? "#475569" : "#94a3b8",
-      grid: isLight ? "rgba(15, 23, 42, 0.08)" : "rgba(148, 163, 184, 0.12)",
-      download: isLight ? "#059669" : "#00ff9d",
-      downloadFill: isLight ? "rgba(5, 150, 105, 0.12)" : "rgba(0, 255, 157, 0.14)",
-      upload: isLight ? "#0284c7" : "#38bdf8",
-      uploadFill: isLight ? "rgba(2, 132, 199, 0.12)" : "rgba(56, 189, 248, 0.14)",
-      latency: isLight ? "#d97706" : "#fbbf24",
+      text: token("--text-secondary"),
+      grid: token("--border-subtle"),
+      download: token("--download-color"),
+      downloadFill: "rgba(53, 198, 232, 0.12)",
+      upload: token("--upload-color"),
+      uploadFill: "rgba(184, 230, 90, 0.12)",
+      latency: token("--ping-color"),
+      tooltipBg: token("--bg-elevated"),
+      tooltipTitle: token("--text-primary"),
+      tooltipBody: token("--text-secondary"),
+      tooltipBorder: token("--border-default"),
     };
+  }
+
+  function applyChartResponsiveOptions() {
+    if (!networkChart) return;
+    const isMobile = window.innerWidth <= 640;
+
+    networkChart.data.datasets[0].label = isMobile ? "DL (Mbps)" : "Download (Mbps)";
+    networkChart.data.datasets[1].label = isMobile ? "UL (Mbps)" : "Upload (Mbps)";
+    networkChart.data.datasets[2].label = isMobile ? "Ping (ms)" : "Latency (ms)";
+
+    networkChart.data.datasets.forEach((ds, idx) => {
+      ds.pointRadius = isMobile ? 0 : idx === 2 ? 2.5 : 2;
+      ds.pointHitRadius = 12;
+      ds.borderWidth = isMobile ? 2 : 2.5;
+    });
+
+    networkChart.options.plugins.legend.labels.font = { size: isMobile ? 10.5 : 12 };
+    networkChart.options.plugins.legend.labels.padding = isMobile ? 10 : 14;
+    networkChart.options.plugins.legend.labels.boxWidth = isMobile ? 6 : 8;
+
+    networkChart.options.scales.x.ticks.maxTicksLimit = isMobile ? 5 : 8;
+    networkChart.options.scales.x.ticks.font = { size: isMobile ? 10 : 11 };
+
+    networkChart.options.scales.ySpeed.title.display = !isMobile;
+    networkChart.options.scales.ySpeed.ticks.maxTicksLimit = isMobile ? 5 : 6;
+    networkChart.options.scales.ySpeed.ticks.font = { size: isMobile ? 10 : 11 };
+
+    networkChart.options.scales.yLatency.title.display = !isMobile;
+    networkChart.options.scales.yLatency.ticks.maxTicksLimit = isMobile ? 5 : 6;
+    networkChart.options.scales.yLatency.ticks.font = { size: isMobile ? 10 : 11 };
+
+    networkChart.update("none");
   }
 
   function initLiveChart() {
@@ -822,6 +865,7 @@ document.addEventListener("DOMContentLoaded", () => {
             fill: true,
             tension: 0.32,
             pointRadius: 2,
+            pointHitRadius: 12,
             borderWidth: 2.5,
             yAxisID: "ySpeed",
             spanGaps: false,
@@ -834,6 +878,7 @@ document.addEventListener("DOMContentLoaded", () => {
             fill: true,
             tension: 0.32,
             pointRadius: 2,
+            pointHitRadius: 12,
             borderWidth: 2.5,
             yAxisID: "ySpeed",
             spanGaps: false,
@@ -847,6 +892,7 @@ document.addEventListener("DOMContentLoaded", () => {
             fill: false,
             tension: 0.25,
             pointRadius: 2.5,
+            pointHitRadius: 12,
             borderWidth: 2,
             yAxisID: "yLatency",
             spanGaps: false,
@@ -870,16 +916,16 @@ document.addEventListener("DOMContentLoaded", () => {
             },
           },
           tooltip: {
-            backgroundColor: "rgba(10, 16, 32, 0.92)",
-            titleColor: "#f8fafc",
-            bodyColor: "#e2e8f0",
-            borderColor: "rgba(148, 163, 184, 0.25)",
+            backgroundColor: colors.tooltipBg,
+            titleColor: colors.tooltipTitle,
+            bodyColor: colors.tooltipBody,
+            borderColor: colors.tooltipBorder,
             borderWidth: 1,
           },
         },
         scales: {
           x: {
-            ticks: { color: colors.text, maxTicksLimit: 8 },
+            ticks: { color: colors.text, maxTicksLimit: 8, maxRotation: 0 },
             grid: { color: colors.grid },
           },
           ySpeed: {
@@ -901,6 +947,9 @@ document.addEventListener("DOMContentLoaded", () => {
         },
       },
     });
+
+    applyChartResponsiveOptions();
+    window.addEventListener("resize", applyChartResponsiveOptions);
   }
 
   function clearLiveChart() {
@@ -955,6 +1004,10 @@ document.addEventListener("DOMContentLoaded", () => {
     networkChart.data.datasets[2].borderColor = colors.latency;
 
     networkChart.options.plugins.legend.labels.color = colors.text;
+    networkChart.options.plugins.tooltip.backgroundColor = colors.tooltipBg;
+    networkChart.options.plugins.tooltip.titleColor = colors.tooltipTitle;
+    networkChart.options.plugins.tooltip.bodyColor = colors.tooltipBody;
+    networkChart.options.plugins.tooltip.borderColor = colors.tooltipBorder;
     networkChart.options.scales.x.ticks.color = colors.text;
     networkChart.options.scales.x.grid.color = colors.grid;
     networkChart.options.scales.ySpeed.ticks.color = colors.text;
